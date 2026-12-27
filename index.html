@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flexo</title>
+  <meta name="description" content="Enciende el flexo cuando estudias. Flexo cuenta tus horas.">
+  <meta name="theme-color" content="#121317">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="light" aria-hidden="true"></div>
+
+  <header class="top">
+    <span class="brand">Flexo</span>
+    <button class="icon-btn" id="openStats" aria-label="Ver estadísticas">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <main class="stage">
+    <svg class="shade" viewBox="0 0 120 70" aria-hidden="true">
+      <line x1="60" y1="0" x2="60" y2="18" stroke="currentColor" stroke-width="3"/>
+      <path d="M38 18h44l22 40H16z" fill="currentColor"/>
+      <ellipse class="bulb" cx="60" cy="60" rx="16" ry="6"/>
+    </svg>
+
+    <section class="today" aria-live="polite">
+      <div class="today-total" id="todayTotal">0 min</div>
+      <div class="today-label">estudiado hoy</div>
+    </section>
+
+    <button class="switch" id="switch" aria-pressed="false">
+      <span class="switch-ring" aria-hidden="true"></span>
+      <span class="switch-label" id="switchLabel">Estudiar</span>
+    </button>
+
+    <p class="status" id="status">Flexo apagado</p>
+  </main>
+
+  <div class="toast" id="toast" hidden>
+    <span id="toastText"></span>
+    <button id="undo">Deshacer</button>
+  </div>
+
+  <!-- Estadísticas -->
+  <section class="sheet" id="sheet" aria-hidden="true" inert>
+    <header class="sheet-head">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="day" aria-selected="true">Día</button>
+        <button role="tab" data-tab="week" aria-selected="false">Semana</button>
+        <button role="tab" data-tab="routine" aria-selected="false">Rutina</button>
+      </nav>
+      <button class="icon-btn" id="closeStats" aria-label="Cerrar estadísticas">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="panel" data-panel="day">
+      <div class="day-nav">
+        <button class="icon-btn" id="prevDay" aria-label="Día anterior">‹</button>
+        <div>
+          <div class="day-name" id="dayName"></div>
+          <div class="big" id="dayTotal"></div>
+        </div>
+        <button class="icon-btn" id="nextDay" aria-label="Día siguiente">›</button>
+      </div>
+      <ol class="sessions" id="sessions"></ol>
+      <button class="ghost" id="addSession">+ Añadir sesión</button>
+    </div>
+
+    <div class="panel" data-panel="week" hidden>
+      <div class="kpis" id="weekKpis"></div>
+      <div class="bars" id="bars"></div>
+      <p class="hint">Toca un día para ver sus sesiones.</p>
+    </div>
+
+    <div class="panel" data-panel="routine" hidden>
+      <div class="kpis" id="routineKpis"></div>
+      <h3 class="sub">A qué horas estudias <span>(últimas 4 semanas)</span></h3>
+      <div class="heat" id="heat"></div>
+    </div>
+  </section>
+
+  <!-- Editar sesión -->
+  <dialog id="edit">
+    <form method="dialog" id="editForm">
+      <h2 id="editTitle">Editar sesión</h2>
+      <label>Empieza <input type="time" id="editStart" required></label>
+      <label>Termina <input type="time" id="editEnd" required></label>
+      <p class="note" id="editNote"></p>
+      <menu>
+        <button type="button" class="danger" id="editDelete">Borrar</button>
+        <button type="button" id="editCancel">Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- ¿Sigues? -->
+  <dialog id="still">
+    <h2>¿Sigues estudiando?</h2>
+    <p id="stillText"></p>
+    <menu>
+      <button type="button" id="stillStop">Ya paré</button>
+      <button type="button" class="primary" id="stillYes">Sigo</button>
+    </menu>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

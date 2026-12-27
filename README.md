@@ -24,3 +24,28 @@ Enciende el flexo cuando estudias y apágalo cuando paras. Flexo cuenta tus hora
 ## Fuera de la v0
 
 Objetivo diario, asignaturas, pomodoro, exportar y sincronizar entre dispositivos.
+
+## Cómo se usa
+
+Es una web app (HTML, CSS y JS sin dependencias ni compilación). Se instala desde el navegador como una app:
+- en el móvil, con «Añadir a pantalla de inicio»;
+- en el PC, con el icono de instalar de la barra de direcciones.
+
+Funciona sin conexión y guarda los datos en el propio navegador (`localStorage`).
+
+Para probarla en local, sirve la carpeta con cualquier servidor estático:
+
+```
+py -m http.server 8140
+```
+
+La instalación y el modo sin conexión necesitan HTTPS (por ejemplo, GitHub Pages). Al publicar cambios, sube `CACHE` en `sw.js`.
+
+## Archivos
+
+- `index.html`: estructura.
+- `style.css`: aspecto de la pantalla apagada y la encendida.
+- `app.js`: sesiones, estadísticas y edición.
+- `sw.js`: caché para usarla sin conexión.
+- `manifest.webmanifest`: datos para instalarla.
+- `icon.svg`: el icono.
