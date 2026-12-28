@@ -43,4 +43,4 @@ La instalación y el modo sin conexión necesitan HTTPS (por ejemplo, GitHub Pag
 - `app.js`: botón, sesiones y estadísticas.
 - `sw.js`: caché para usarla sin conexión.
 - `manifest.webmanifest`: datos para instalarla.
-- `icon.svg`: el icono.
+- `icon.svg` y los `.png`: el icono (los PNG son para instalarla en Android e iPhone).
