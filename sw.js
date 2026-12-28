@@ -1,5 +1,5 @@
 // Caché para que Flexo funcione sin conexión. Sube CACHE al publicar cambios.
-const CACHE = 'flexo-v1';
+const CACHE = 'flexo-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg'];
 
 self.addEventListener('install', e => {

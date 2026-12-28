@@ -2,28 +2,30 @@
 
 Enciende el flexo cuando estudias y apágalo cuando paras. Flexo cuenta tus horas de estudio.
 
-## Idea (v0)
+## Cómo funciona
 
-- Un botón grande en el centro de la pantalla, como el interruptor de un flexo.
-  - **Apagado** (descanso): pantalla oscura.
-  - **Encendido** (estudiando): la pantalla se ilumina y corre el contador de hoy.
-- Cada pulsación guarda la hora exacta. Con dos pulsaciones se forma una sesión (inicio y fin).
-- Un botón secundario abre las estadísticas:
-  - **Hoy**: total y lista de sesiones.
-  - **Semana**: barras de los últimos 7 días.
-  - **Rutina**: a qué horas sueles estudiar (mapa de calor por franja horaria) y racha de días.
+Pensada para el móvil: la instalas, la abres al ponerte a estudiar y dejas el móvil en la mesa.
 
-## Reglas
+- **Un botón grande.** Hay que mantenerlo pulsado un momento para encender o apagar, así no se activa sin querer. Al encender, toda la pantalla se ilumina como un flexo.
+- **Reposo.** Tras 30 s sin tocar, la pantalla se queda casi negra con el reloj (ahorra batería) y no se apaga mientras el flexo está encendido.
+- **Mis horas:**
+  - **Día:** total, una línea de 24 h con los bloques de estudio y la lista de sesiones, de solo lectura.
+  - **Semana:** barras de los últimos 7 días, media y comparación con la semana anterior.
+  - **Hábitos:** días seguidos, días con estudio y a qué hora sueles estudiar.
 
-- El tiempo se calcula a partir de las marcas de hora, no de un contador: cerrar la app no pierde nada.
-- El día empieza a las 04:00. Si estudias de 23:00 a 01:00, cuenta para el día anterior.
-- Si una sesión pasa de 4 horas seguidas, la app pregunta si sigues estudiando.
-- Puedes deshacer la última pulsación y editar o borrar una sesión.
+## Reglas: Flexo cuenta lo que estudias, ni más ni menos
+
+- Las horas no se pueden añadir, editar ni borrar a mano.
+- Si sales de la app más de 10 min con el flexo encendido, se apaga solo y cuenta hasta el momento en que saliste. Si vuelves antes, no pierdes nada.
+- Cada 50 min pregunta «¿Sigues estudiando?». Si no respondes en 5 min, se apaga y cuenta hasta la pregunta.
+- Las sesiones de menos de 1 min no se guardan.
+- El día empieza a las 04:00, y una sesión que cruza esa hora se reparte entre los dos días.
+- Las sesiones que se apagaron solas lo indican en la lista.
 - Los datos se quedan en el dispositivo.
 
 ## Fuera de la v0
 
-Objetivo diario, asignaturas, pomodoro, exportar y sincronizar entre dispositivos.
+Objetivo diario, asignaturas, pomodoro, exportar y sincronizar entre dispositivos. Todos los ajustes de las reglas están al principio de `app.js`.
 
 ## Cómo se usa
 
@@ -45,7 +47,7 @@ La instalación y el modo sin conexión necesitan HTTPS (por ejemplo, GitHub Pag
 
 - `index.html`: estructura.
 - `style.css`: aspecto de la pantalla apagada y la encendida.
-- `app.js`: sesiones, estadísticas y edición.
+- `app.js`: sesiones, reglas y estadísticas.
 - `sw.js`: caché para usarla sin conexión.
 - `manifest.webmanifest`: datos para instalarla.
 - `icon.svg`: el icono.
