@@ -1,30 +1,20 @@
 'use strict';
 
-/* ---------- Reglas ---------- */
+/* Flexo guarda la hora de cada pulsación: una enciende (empiezas a estudiar) y la siguiente apaga.
+   Cada par de pulsaciones es una sesión. Las horas no se pueden cambiar a mano. */
 const KEY = 'flexo.v1';
 const M = 60e3, H = 60 * M;
-const DAY_START = 4;        // el día empieza a las 04:00
-const MIN_SESSION = M;      // menos de 1 min no se guarda
-const AWAY = 10 * M;        // fuera de la app más de esto → se apaga en el momento en que saliste
-const CHECK = 50 * M;       // cada 50 min pregunta si sigues
-const ANSWER = 5 * M;       // tiempo para responder; si no, se apaga en el momento de la pregunta
-const HOLD = 600;           // ms que hay que mantener pulsado el botón
-const DIM_AFTER = 30e3;     // reposo de pantalla tras 30 s sin tocar
+const DAY_START = 4;   // el día empieza a las 04:00
 
-/* ---------- Datos ----------
-   sessions: [{ s, e, why }]  why: 'manual' | 'away' (saliste de la app) | 'idle' (no respondió)
-   open: inicio de la sesión en marcha · ack: último «sigo» · asked: cuándo se hizo la pregunta
-   hiddenAt: cuándo se salió de la app con la sesión en marcha */
+/* sessions: [{ s, e }] en ms · open: hora de la pulsación que encendió, o null */
 let st = load();
 
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.sessions)) {
-      return { sessions: d.sessions, open: d.open ?? null, ack: d.ack ?? null, asked: d.asked ?? null, hiddenAt: d.hiddenAt ?? null };
-    }
+    if (d && Array.isArray(d.sessions)) return { sessions: d.sessions.map(x => ({ s: x.s, e: x.e })), open: d.open ?? null };
   } catch {}
-  return { sessions: [], open: null, ack: null, asked: null, hiddenAt: null };
+  return { sessions: [], open: null };
 }
 function save() {
   st.sessions.sort((a, b) => a.s - b.s);
@@ -51,9 +41,10 @@ function fmtDur(ms) {
   const t = Math.floor(ms / M), h = Math.floor(t / 60), m = t % 60;
   if (h && m) return `${h} h ${m} min`;
   if (h) return `${h} h`;
-  return `${m} min`;
+  if (m) return `${m} min`;
+  return ms >= 1000 ? `${Math.floor(ms / 1000)} s` : '0 min';
 }
-const fmtShort = ms => fmtDur(ms).replace(' h', 'h').replace(' min', 'm');
+const fmtShort = ms => fmtDur(ms).replace(' h', 'h').replace(' min', 'm').replace(' s', 's');
 function fmtClock(ms) {
   const t = Math.max(0, Math.floor(ms / 1000));
   return `${pad(Math.floor(t / 3600))}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`;
@@ -72,167 +63,42 @@ function dayTotal(key, now) {
   return all(now).reduce((t, x) => t + overlap(x, a, b), 0);
 }
 
-/* ---------- Encender y apagar ---------- */
+/* ---------- Botón ---------- */
 const $ = id => document.getElementById(id);
 const body = document.body;
 
-function start(now) {
-  st.open = now; st.ack = null; st.asked = null; st.hiddenAt = null;
-  save();
-  lockScreen();
-}
-/* Cierra la sesión en `end`. Devuelve lo que se guardó (0 si era demasiado corta). */
-function stop(end, why) {
-  const len = end - st.open;
-  if (len >= MIN_SESSION) st.sessions.push({ s: st.open, e: end, why });
-  st.open = null; st.ack = null; st.asked = null; st.hiddenAt = null;
-  save();
-  unlockScreen();
-  if ($('check').open) $('check').close();
-  return len >= MIN_SESSION ? len : 0;
-}
-
-function toggle() {
+$('switch').addEventListener('click', () => {
   const now = Date.now();
   if (st.open) {
-    const len = stop(now, 'manual');
-    flash(len ? `+${fmtDur(len)} guardados` : 'Menos de 1 min: no se guarda');
+    st.sessions.push({ s: st.open, e: now });
+    st.open = null;
   } else {
-    start(now);
-    flash('');
+    st.open = now;
   }
+  save();
   navigator.vibrate?.(20);
-  wake();
-  render();
-}
-
-/* Mantener pulsado para evitar toques sin querer */
-const sw = $('switch');
-let holdTimer = null;
-function holdStart(e) {
-  if (holdTimer) return;
-  e.preventDefault();
-  sw.classList.add('holding');
-  holdTimer = setTimeout(() => { holdTimer = null; sw.classList.remove('holding'); toggle(); }, HOLD);
-}
-function holdEnd() {
-  if (!holdTimer) return;
-  clearTimeout(holdTimer); holdTimer = null;
-  sw.classList.remove('holding');
-  flash(st.open ? 'Mantén pulsado para apagar' : 'Mantén pulsado para encender', true);
-}
-sw.addEventListener('pointerdown', holdStart);
-['pointerup', 'pointerleave', 'pointercancel'].forEach(t => sw.addEventListener(t, holdEnd));
-sw.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) holdStart(e); });
-sw.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') holdEnd(); });
-sw.addEventListener('contextmenu', e => e.preventDefault());
-
-let flashTimer;
-function flash(text, nudge) {
-  $('hint').textContent = text || defaultHint();
-  $('hint').classList.toggle('nudge', !!nudge);
-  clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => { flashTimer = null; $('hint').textContent = defaultHint(); $('hint').classList.remove('nudge'); }, 3000);
-}
-const defaultHint = () => st.open ? 'Deja Flexo abierto mientras estudias' : 'Mantén pulsado para encender';
-
-/* ---------- Pantalla encendida y reposo ---------- */
-let lock = null;
-async function lockScreen() {
-  try { if (st.open && 'wakeLock' in navigator && !document.hidden) lock = await navigator.wakeLock.request('screen'); } catch {}
-}
-function unlockScreen() { lock?.release().catch(() => {}); lock = null; }
-
-let lastTouch = Date.now();
-function wake() { lastTouch = Date.now(); $('dim').hidden = true; }
-document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
-$('dim').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wake(); });
-
-/* ---------- Vigilancia: salir de la app y «¿sigues?» ---------- */
-function onHide() {
-  if (st.open && !st.hiddenAt) { st.hiddenAt = Date.now(); save(); }
-}
-function onShow() {
-  const now = Date.now();
-  if (st.open && st.hiddenAt) {
-    const gone = now - st.hiddenAt;
-    if (gone > AWAY) {
-      const at = st.hiddenAt, len = stop(at, 'away');
-      notice(`Saliste de la app a las ${fmtTime(at)} y no volviste en ${AWAY / M} min. ` +
-        (len ? `Se ha contado hasta esa hora: ${fmtDur(len)}.` : 'La sesión duró menos de 1 min y no se guarda.'));
-    } else {
-      st.hiddenAt = null; save();
-    }
-  }
-  wake();
-  lockScreen();
-  render();
-}
-document.addEventListener('visibilitychange', () => (document.hidden ? onHide() : onShow()));
-window.addEventListener('pagehide', onHide);
-
-function watch(now) {
-  if (!st.open || st.hiddenAt) return;
-  const due = (st.ack || st.open) + CHECK;
-  if (!st.asked) {
-    if (now < due) return;
-    // Si la app estuvo congelada y ya pasó el plazo para responder, se apaga en la hora de la pregunta
-    st.asked = now - due > ANSWER ? due : now;
-    save();
-  }
-  if (now - st.asked >= ANSWER) {
-    const at = st.asked, len = stop(at, 'idle');
-    notice(`A las ${fmtTime(at)} te preguntó si seguías y no respondiste. ` +
-      (len ? `Se ha contado hasta esa hora: ${fmtDur(len)}.` : ''));
-    return;
-  }
-  if (!$('check').open) {
-    $('checkText').textContent = `Llevas ${fmtDur(now - st.open)} con el flexo encendido. Si no respondes, se apagará y contará hasta las ${fmtTime(st.asked)}.`;
-    wake();
-    $('check').showModal();
-    navigator.vibrate?.([200, 120, 200]);
-  }
-  const left = ANSWER - (now - st.asked);
-  $('countdown').textContent = `${Math.floor(left / M)}:${pad(Math.floor(left / 1000) % 60)}`;
-}
-$('checkYes').addEventListener('click', () => { st.ack = Date.now(); st.asked = null; save(); $('check').close(); wake(); render(); });
-$('checkDone').addEventListener('click', () => {
-  const len = stop(Date.now(), 'manual');
-  flash(len ? `+${fmtDur(len)} guardados` : '');
   render();
 });
-$('check').addEventListener('cancel', e => e.preventDefault()); // no se cierra con «atrás»
-
-function notice(text) {
-  $('noticeText').textContent = text;
-  if (!$('notice').open) $('notice').showModal();
-}
-$('noticeOk').addEventListener('click', () => $('notice').close());
 
 /* ---------- Pantalla principal ---------- */
 function render() {
   const now = Date.now();
-  watch(now);
   const on = !!st.open;
   body.classList.toggle('on', on);
-  sw.setAttribute('aria-pressed', on);
+  $('switch').setAttribute('aria-pressed', on);
   $('switchLabel').textContent = on ? 'Descansar' : 'Estudiar';
   $('todayTotal').textContent = fmtDur(dayTotal(dayKey(now), now));
-  if (!flashTimer) $('hint').textContent = defaultHint();
 
   if (on) {
     const clock = fmtClock(now - st.open);
     $('status').innerHTML = `Estudiando desde las ${fmtTime(st.open)} · <b>${clock}</b>`;
-    $('dimClock').textContent = clock;
     document.title = `● ${clock} · Flexo`;
-    if (now - lastTouch > DIM_AFTER && !sheetOpen && !document.querySelector('dialog[open]')) $('dim').hidden = false;
   } else {
     const last = st.sessions[st.sessions.length - 1];
     $('status').innerHTML = last && dayKey(last.e) === dayKey(now)
       ? `Descansando desde las <b>${fmtTime(last.e)}</b>`
-      : 'Flexo apagado';
+      : 'Pulsa para empezar a estudiar';
     document.title = 'Flexo';
-    $('dim').hidden = true;
   }
   if (sheetOpen) renderStats(now);
 }
@@ -253,7 +119,6 @@ function closeSheet(fromHistory) {
   $('sheet').classList.remove('open');
   $('sheet').setAttribute('inert', ''); $('sheet').setAttribute('aria-hidden', 'true');
   if (!fromHistory && history.state?.sheet) history.back();
-  wake();
 }
 $('openStats').addEventListener('click', openSheet);
 $('closeStats').addEventListener('click', () => closeSheet());
@@ -284,11 +149,6 @@ function dayLabel(key, now) {
   return `${DAYS[weekday(key)]} ${d.getDate()}/${d.getMonth() + 1}`;
 }
 
-const WHY = {
-  away: 'Se apagó solo: saliste de la app',
-  idle: 'Se apagó solo: no respondiste',
-};
-
 /* Día: línea de 24 h y lista de sesiones (solo lectura) */
 function renderDay(now) {
   const today = dayKey(now);
@@ -313,7 +173,7 @@ function renderDay(now) {
     <li class="${x.live ? 'live' : ''}">
       <div class="when">${fmtTime(x.s)} <span>→</span> ${x.live ? 'ahora' : fmtTime(x.e)}</div>
       <div class="len">${fmtDur(x.e - x.s)}</div>
-      ${x.live ? '<div class="why">Estudiando ahora</div>' : WHY[x.why] ? `<div class="why auto">${WHY[x.why]}</div>` : ''}
+      ${x.live ? '<div class="why">Estudiando ahora</div>' : ''}
     </li>`).join('');
 }
 $('prevDay').addEventListener('click', () => { viewDay = addDays(viewDay, -1); renderStats(Date.now()); });
@@ -379,8 +239,9 @@ function renderHabits(now) {
 
 /* ---------- Arranque ---------- */
 window.addEventListener('storage', e => { if (e.key === KEY) { st = load(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 setInterval(render, 1000);
-onShow();
+render();
 
 if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   navigator.serviceWorker.register('sw.js');

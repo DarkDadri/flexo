@@ -29,27 +29,19 @@
       <div class="today-label">estudiado hoy</div>
     </section>
 
-    <button class="switch" id="switch" aria-pressed="false" aria-describedby="hint">
+    <button class="switch" id="switch" aria-pressed="false">
       <svg class="switch-ring" viewBox="0 0 100 100" aria-hidden="true">
         <circle class="track" cx="50" cy="50" r="46"/>
-        <circle class="fill" cx="50" cy="50" r="46" pathLength="100"/>
       </svg>
       <span class="switch-label" id="switchLabel">Estudiar</span>
     </button>
 
     <div class="under">
       <p class="status" id="status" aria-live="polite">Flexo apagado</p>
-      <p class="hint" id="hint">Mantén pulsado para encender</p>
     </div>
 
     <button class="stats-btn" id="openStats">Mis horas <span aria-hidden="true">›</span></button>
   </main>
-
-  <!-- Reposo: pantalla casi negra mientras estudias -->
-  <div class="dim" id="dim" hidden>
-    <div class="dim-clock" id="dimClock">00:00:00</div>
-    <div class="dim-hint">Estudiando · toca para ver</div>
-  </div>
 
   <!-- Estadísticas -->
   <section class="sheet" id="sheet" aria-hidden="true" inert>
@@ -97,31 +89,13 @@
     <details class="rules">
       <summary>¿Cómo cuenta Flexo?</summary>
       <ul>
-        <li>Solo cuenta mientras el flexo está encendido. Las horas no se pueden añadir ni cambiar a mano.</li>
-        <li>Deja Flexo abierto en el móvil mientras estudias. Si sales de la app más de 10 min, se apaga solo y cuenta hasta el momento en que saliste.</li>
-        <li>Cada 50 min te pregunta si sigues. Si no respondes en 5 min, se apaga y cuenta hasta la pregunta.</li>
-        <li>Las sesiones de menos de 1 min no se guardan. El día empieza a las 4:00.</li>
+        <li>Flexo guarda la hora cada vez que pulsas el botón: una pulsación para empezar y otra para terminar.</li>
+        <li>Puedes cerrar la app: el tiempo sigue contando hasta que vuelvas a pulsar.</li>
+        <li>Las horas no se pueden añadir ni cambiar a mano.</li>
+        <li>El día empieza a las 4:00: si estudias de 23:00 a 1:00, cuenta para la noche en que empezaste.</li>
       </ul>
     </details>
   </section>
-
-  <!-- ¿Sigues? -->
-  <dialog id="check">
-    <h2>¿Sigues estudiando?</h2>
-    <p id="checkText"></p>
-    <div class="countdown" id="countdown">5:00</div>
-    <menu>
-      <button type="button" id="checkDone">He terminado</button>
-      <button type="button" class="primary" id="checkYes">Sigo</button>
-    </menu>
-  </dialog>
-
-  <!-- Aviso de apagado automático -->
-  <dialog id="notice">
-    <h2>Flexo se apagó solo</h2>
-    <p id="noticeText"></p>
-    <menu><button type="button" class="primary" id="noticeOk">Entendido</button></menu>
-  </dialog>
 
   <script src="app.js"></script>
 </body>
